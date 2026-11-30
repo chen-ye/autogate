@@ -543,7 +543,7 @@ export function stripOrchestratorMetaRules(text: string): string {
 export function sanitizeUserPrompt(rawPrompt?: string): string {
   if (!rawPrompt) return "";
   let prompt = rawPrompt.trim();
-  if (/<auto-slash-command[^>]*>/i.test(prompt) || prompt.includes("<auto-slash-command>")) {
+  if (/^(?:\s*<!--[\s\S]*?-->\s*)*<auto-slash-command[^>]*>/i.test(prompt)) {
     const reqMatch = prompt.match(/<user-request>([\s\S]*?)<\/user-request>/i);
     let req = reqMatch && reqMatch[1] ? stripOrchestratorMetaRules(reqMatch[1]) : "";
     if (req.length > 0) {
@@ -559,13 +559,19 @@ export function sanitizeUserPrompt(rawPrompt?: string): string {
     const cleaned = stripOrchestratorMetaRules(prompt);
     return cleaned || "Execute slash command";
   }
-  if (prompt.includes("## Environment Trust Boundaries:") || prompt.includes("## Context:")) {
+  if (
+    (prompt.includes("## Environment Trust Boundaries:") || prompt.includes("## Context:")) &&
+    prompt.includes("### Proposed Action:")
+  ) {
     const match = prompt.match(
       /(?:Conversation Transcript[^\n]*|User's Recent Intent[^\n]*):?\s*(?:>\s*|"?)([\s\S]*?)(?:### Proposed Action|- \*\*Proposed Action|$)/i,
     );
     if (match && match[1]) {
       prompt = match[1].replace(/\\n/g, "\n").replace(/\\"/g, '"').trim();
-      if (prompt.includes("## Environment Trust Boundaries:")) {
+      if (
+        prompt.includes("## Environment Trust Boundaries:") &&
+        prompt.includes("### Proposed Action:")
+      ) {
         return sanitizeUserPrompt(prompt);
       }
       return prompt;
@@ -862,6 +868,10 @@ export function buildSystemOneStateWithMeta(action: GateAction): SystemOneStateR
     metaTarget;
 
   let truncatedPayload = false;
+  const userTranscript = formatUserTranscript(action.userPrompt);
+  if (Buffer.byteLength(userTranscript, "utf8") > 4096) {
+    truncatedPayload = true;
+  }
 
   const sections: string[] = [
     [
@@ -871,12 +881,16 @@ export function buildSystemOneStateWithMeta(action: GateAction): SystemOneStateR
       `Trusted Git Remotes: ${trustedRemotes.join(", ")}`,
       `Trusted Paths: ${trustedPaths.join(", ")}`,
     ].join("\n"),
-    `## User Intent\n${truncateUtf8Bytes(formatUserTranscript(action.userPrompt), 4096)}`,
+    `## User Intent\n${truncateUtf8Bytes(userTranscript, 4096)}`,
   ];
 
   if (action.subagentPrompt && action.subagentPrompt.trim()) {
+    const subagentText = action.subagentPrompt.trim();
+    if (Buffer.byteLength(subagentText, "utf8") > 2048) {
+      truncatedPayload = true;
+    }
     sections.push(
-      `## Subordinate Subagent Task (Cannot Expand User Intent)\n${truncateUtf8Bytes(action.subagentPrompt.trim(), 2048)}`,
+      `## Subordinate Subagent Task (Cannot Expand User Intent)\n${truncateUtf8Bytes(subagentText, 2048)}`,
     );
   }
 

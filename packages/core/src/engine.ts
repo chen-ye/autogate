@@ -773,12 +773,15 @@ export class AutoGateCoreEngine {
   public setUserPrompt(sessionID: string, prompt: string): void;
   public setUserPrompt(promptOrSession: string, promptText?: string): void {
     const text = typeof promptText === "string" ? promptText : promptOrSession;
-    const isSlashCommand = /<auto-slash-command[^>]*>/i.test(text);
+    const isSlashCommand = /^(?:\s*<!--[\s\S]*?-->\s*)*<auto-slash-command[^>]*>/i.test(text);
+    const isClassifierStructuredPrompt =
+      (text.includes("## Environment Trust Boundaries:") ||
+        text.includes("## Context:") ||
+        text.includes("### Conversation Transcript")) &&
+      text.includes("### Proposed Action:");
     if (
-      text.includes("## Environment Trust Boundaries:") ||
-      text.includes("## Context:") ||
-      text.includes("### Conversation Transcript") ||
-      text.startsWith("[auto-gate-eval]") ||
+      isClassifierStructuredPrompt ||
+      text.trimStart().startsWith("[auto-gate-eval]") ||
       text.includes("[SYSTEM DIRECTIVE:") ||
       text.includes("[restore checkpointed") ||
       (text.includes("<!-- OMO_INTERNAL") && !isSlashCommand)

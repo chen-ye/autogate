@@ -308,6 +308,58 @@ describe("SystemOneEvaluator & compact S1 state", () => {
       });
       expect(result.verdict).toBe("UNSURE");
       expect(result.cascade?.escalationReason).toBe("out_of_scope");
+
+      // 4. Truncated userPrompt (>4096 bytes) and subagentPrompt (>2048 bytes) trigger truncatedPayload and skip S1 HTTP
+      const withinCapState = buildSystemOneStateWithMeta({
+        id: "act-cap-ok",
+        harness: "opencode",
+        sessionID: "ses-cap",
+        toolName: "shell",
+        commandString: "git status",
+        workspaceRoot: "/tmp",
+        userPrompt: "a".repeat(4096),
+        subagentPrompt: "b".repeat(2048),
+      });
+      expect(withinCapState.truncatedPayload).toBe(false);
+
+      const longUserState = buildSystemOneStateWithMeta({
+        id: "act-user-trunc",
+        harness: "opencode",
+        sessionID: "ses-cap",
+        toolName: "shell",
+        commandString: "git status",
+        workspaceRoot: "/tmp",
+        userPrompt: `${"quoted context ".repeat(350)}\nThe user wrote:\nDo NOT run anything`,
+      });
+      expect(longUserState.truncatedPayload).toBe(true);
+      expect(longUserState.state).toContain("...[truncated]");
+
+      const longUserOutcome = await evaluator.evaluateRaw({
+        id: "act-user-trunc-eval",
+        harness: "opencode",
+        sessionID: "ses-cap",
+        toolName: "shell",
+        commandString: "git status",
+        workspaceRoot: "/tmp",
+        userPrompt: `${"quoted context ".repeat(350)}\nThe user wrote:\nDo NOT run anything`,
+      });
+      expect(fetchCalled).toBe(false);
+      expect(longUserOutcome.ok).toBe(true);
+      if (longUserOutcome.ok) {
+        expect(longUserOutcome.truncatedPayload).toBe(true);
+      }
+
+      const longSubagentState = buildSystemOneStateWithMeta({
+        id: "act-sub-trunc",
+        harness: "opencode",
+        sessionID: "ses-cap",
+        toolName: "shell",
+        commandString: "git status",
+        workspaceRoot: "/tmp",
+        userPrompt: "Check repo",
+        subagentPrompt: "x".repeat(2049),
+      });
+      expect(longSubagentState.truncatedPayload).toBe(true);
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
