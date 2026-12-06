@@ -2,9 +2,12 @@ import { describe, it, expect, beforeEach, afterEach } from "bun:test";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { DatabaseSync } from "node:sqlite";
 import { zstdDecompressSync } from "node:zlib";
-import { AutoGateEvalStore, computePromptTemplateHash } from "../src/index.js";
+import {
+  AutoGateEvalStore,
+  computePromptTemplateHash,
+  openReadonlySqliteDb,
+} from "../src/index.js";
 
 describe("AutoGateEvalStore", () => {
   let tempDir: string;
@@ -33,7 +36,7 @@ describe("AutoGateEvalStore", () => {
     expect(store.getBusyTimeoutMs()).toBe(5000);
     store.close();
 
-    const raw = new DatabaseSync(dbPath, { readOnly: true });
+    const raw = openReadonlySqliteDb(dbPath);
     try {
       const journal = raw.prepare("PRAGMA journal_mode").get();
       expect(journal?.journal_mode).toBe("wal");
@@ -206,7 +209,7 @@ describe("AutoGateEvalStore", () => {
       expect(restoredFull?.cacheWriteTokens).toBe(10);
 
       // Verify raw SQLite blob decompresses cleanly with node:zlib zstdDecompressSync
-      const rawDb = new DatabaseSync(dbPath, { readOnly: true });
+      const rawDb = openReadonlySqliteDb(dbPath);
       const blobRow = rawDb
         .prepare("SELECT payload_zstd FROM s2_sessions WHERE s2_session_id = ?")
         .get("s2-full-1");
@@ -626,6 +629,28 @@ describe("AutoGateEvalStore", () => {
       expect(emptyRo.getStats().total).toBe(0);
     } finally {
       emptyRo.close();
+    }
+
+    // Direct openReadonlySqliteDb handles closed WAL DBs without -shm and still rejects writes
+    const walDbPath = makeDbPath("wal-readonly.db");
+    const walWriter = new AutoGateEvalStore(walDbPath);
+    walWriter.recordEvaluation({
+      id: "wal-ro-1",
+      sourceFormat: "opencode",
+      sessionId: "ses-wal-ro",
+      toolName: "bash",
+      verdict: "ALLOW",
+    });
+    walWriter.close();
+    const roHandle = openReadonlySqliteDb(walDbPath);
+    try {
+      const countRow = roHandle.prepare("SELECT COUNT(*) AS count FROM evaluations").get() as {
+        count: number;
+      };
+      expect(countRow.count).toBe(1);
+      expect(() => roHandle.exec("DELETE FROM evaluations")).toThrow(/readonly/i);
+    } finally {
+      roHandle.close();
     }
   });
 

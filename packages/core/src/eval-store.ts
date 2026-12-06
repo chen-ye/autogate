@@ -55,6 +55,43 @@ import {
 export * from "./eval-store/types.js";
 export { computePromptTemplateHash };
 
+export function openReadonlySqliteDb(
+  dbPath: string,
+  busyTimeoutMs: number = DEFAULT_EVAL_STORE_BUSY_TIMEOUT_MS,
+): DatabaseSync {
+  const clampedTimeout = Math.max(0, Math.trunc(busyTimeoutMs));
+  let probeDb: DatabaseSync | null = null;
+  try {
+    probeDb = new DatabaseSync(dbPath, {
+      readOnly: true,
+      timeout: clampedTimeout,
+    });
+    probeDb.exec(`PRAGMA busy_timeout = ${clampedTimeout};`);
+    // Probe sqlite_master here: on macOS Bun node:sqlite, Apple's libsqlite3 opens
+    // a cleanly closed WAL DB with readOnly: true without throwing until first read (errcode 14).
+    probeDb.prepare("SELECT 1 FROM sqlite_master LIMIT 1").get();
+    return probeDb;
+  } catch (err) {
+    if (probeDb && probeDb.isOpen) {
+      try {
+        probeDb.close();
+      } catch {
+        // Ignore close errors
+      }
+    }
+    const code = (err as { errcode?: unknown } | null)?.errcode;
+    const msg = (err instanceof Error ? err.message : String(err)).toLowerCase();
+    if (code !== 14 && !msg.includes("unable to open database file")) {
+      throw err;
+    }
+    const db = new DatabaseSync(dbPath, {
+      timeout: clampedTimeout,
+    });
+    db.exec(`PRAGMA busy_timeout = ${clampedTimeout}; PRAGMA query_only = ON;`);
+    return db;
+  }
+}
+
 export class AutoGateEvalStore implements Disposable {
   private readonly dbPath: string;
   private readonly readonlyMode: boolean;
@@ -200,11 +237,7 @@ export class AutoGateEvalStore implements Disposable {
     if (this.dbPath !== ":memory:" && !fs.existsSync(this.dbPath)) {
       return null;
     }
-    const db = new DatabaseSync(this.dbPath, {
-      readOnly: true,
-      timeout: this.busyTimeoutMs,
-    });
-    db.exec(`PRAGMA busy_timeout = ${this.busyTimeoutMs};`);
+    const db = openReadonlySqliteDb(this.dbPath, this.busyTimeoutMs);
     this.db = db;
     return db;
   }

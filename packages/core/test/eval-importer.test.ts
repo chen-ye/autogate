@@ -9,6 +9,7 @@ import {
   PASSIVE_EVALUATOR_DIRECTIVE,
   buildClassifierUserPrompt,
   loadEvalAgentDefinition,
+  openReadonlySqliteDb,
 } from "../src/index.js";
 import {
   computeJsonlLineId,
@@ -911,7 +912,7 @@ describe("eval-importer", () => {
         expect(v2Payload.messages[0]?.text).toContain("git status");
 
         // Verify raw SQLite zstd blob decompresses directly
-        const rawEvalDb = new DatabaseSync(evalDbFile, { readOnly: true });
+        const rawEvalDb = openReadonlySqliteDb(evalDbFile);
         try {
           const blobRow = rawEvalDb
             .prepare("SELECT payload_zstd FROM s2_sessions WHERE s2_session_id = ?")
@@ -995,7 +996,7 @@ describe("eval-importer", () => {
       expect(runDelete.vacuumed).toBe(true);
 
       // Verify ONLY archived [auto-gate-eval] sessions and their child rows were deleted; unarchived & user sessions remain intact!
-      const checkOc = new DatabaseSync(opencodeDbPath, { readOnly: true });
+      const checkOc = openReadonlySqliteDb(opencodeDbPath);
       try {
         const remainingV2 = checkOc.prepare("SELECT id, title FROM session_v2 ORDER BY id").all();
         expect(remainingV2).toEqual([
@@ -1205,7 +1206,7 @@ describe("eval-importer", () => {
       }
 
       // Verify opencode.db state after run1
-      const check1 = new DatabaseSync(opencodeDbPath, { readOnly: true });
+      const check1 = openReadonlySqliteDb(opencodeDbPath);
       try {
         const sessions = check1
           .prepare("SELECT id, parent_id FROM session_v2 ORDER BY id")
@@ -1263,7 +1264,7 @@ describe("eval-importer", () => {
       expect(run2.deletedV2Sessions).toBe(1);
       expect(run2.skippedUnsafeForDeletion).toBe(2);
 
-      const check2 = new DatabaseSync(opencodeDbPath, { readOnly: true });
+      const check2 = openReadonlySqliteDb(opencodeDbPath);
       try {
         const sessions = check2
           .prepare("SELECT id, parent_id FROM session_v2 ORDER BY id")
@@ -1516,7 +1517,7 @@ describe("eval-importer", () => {
       expect(cliRes?.opencodeDb?.skippedUnsafeForDeletion).toBe(1);
       expect(cliLogs.join("\n")).toContain("child sessions: 2");
 
-      const checkDb = new DatabaseSync(opencodeDbPath, { readOnly: true });
+      const checkDb = openReadonlySqliteDb(opencodeDbPath);
       try {
         const remainingV2 = checkDb
           .prepare("SELECT id, parent_id FROM session_v2 ORDER BY id")
@@ -1611,7 +1612,7 @@ describe("eval-importer", () => {
       expect(res.deletedV2Sessions).toBe(1);
       expect(res.skippedUnsafeForDeletion).toBe(0);
 
-      const checkMin = new DatabaseSync(opencodeDbPath, { readOnly: true });
+      const checkMin = openReadonlySqliteDb(opencodeDbPath);
       try {
         const rows = checkMin.prepare("SELECT id, parent_id FROM session_v2").all();
         expect(rows).toEqual([{ id: "ses_min_child", parent_id: null }]);
@@ -2146,7 +2147,7 @@ describe("eval-importer", () => {
           "ses_coding_beta",
         );
 
-        const rawDb = new DatabaseSync(evalDbFile, { readOnly: true });
+        const rawDb = openReadonlySqliteDb(evalDbFile);
         try {
           const aliasRows = rawDb
             .prepare("SELECT id, target_id FROM deduped_eval_ids ORDER BY id ASC")

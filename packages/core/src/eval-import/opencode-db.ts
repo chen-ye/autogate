@@ -1,7 +1,11 @@
 import fs from "node:fs";
-import { DatabaseSync, type SQLInputValue, type SQLOutputValue } from "node:sqlite";
+import type { DatabaseSync, SQLInputValue, SQLOutputValue } from "node:sqlite";
 import { resolveEvalDbFile } from "../config.js";
-import { AutoGateEvalStore, type RecordEvaluationInput } from "../eval-store.js";
+import {
+  AutoGateEvalStore,
+  openReadonlySqliteDb,
+  type RecordEvaluationInput,
+} from "../eval-store.js";
 import { extractAndStripSystemPrompt, getKnownEvalSystemPrompts } from "../s2-transcript.js";
 import {
   deleteVerifiedOpenCodeSessions,
@@ -42,12 +46,8 @@ export function readOpenCodeS2TargetMap(
     return map;
   }
 
-  const db = new DatabaseSync(resolved, {
-    readOnly: true,
-    timeout: busyTimeoutMs,
-  });
+  const db = openReadonlySqliteDb(resolved, busyTimeoutMs);
   try {
-    db.exec(`PRAGMA busy_timeout = ${Math.trunc(busyTimeoutMs)};`);
     const tables = getExistingTables(db);
 
     const readFromTable = (tableName: "session_v2" | "session") => {
@@ -460,12 +460,8 @@ export async function importOpenCodeDbToEvalStore(
   const v2Map = new Map<string, RawOpenCodeSessionCandidate>();
   const v1Map = new Map<string, RawOpenCodeSessionCandidate>();
 
-  const roDb = new DatabaseSync(opencodeDbPath, {
-    readOnly: true,
-    timeout: busyTimeoutMs,
-  });
+  const roDb = openReadonlySqliteDb(opencodeDbPath, busyTimeoutMs);
   try {
-    roDb.exec(`PRAGMA busy_timeout = ${Math.trunc(busyTimeoutMs)};`);
     const tables = getExistingTables(roDb);
 
     if (tables.has("session_v2")) {

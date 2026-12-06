@@ -234,7 +234,7 @@ export class RealOpenCodeHarness {
       this.workspaceDir = options.workspaceDir;
       this.isTemporaryWorkspace = false;
     } else {
-      this.workspaceDir = fs.mkdtempSync(path.join(os.tmpdir(), "autogate-e2e-"));
+      this.workspaceDir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "autogate-e2e-")));
       this.isTemporaryWorkspace = true;
     }
 
