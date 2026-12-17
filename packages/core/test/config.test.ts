@@ -353,7 +353,7 @@ describe("config resolution", () => {
     expect(def.systemOne?.enabled).toBe(false);
     expect(def.systemOne?.executionMode).toBe("race");
     expect(def.systemOne?.endpoint).toBe("http://127.0.0.1:4006/v1/systemone");
-    expect(def.systemOne?.model).toBe("gemini-decision-1");
+    expect(def.systemOne?.model).toBe("gemini-decision-2");
     expect(def.systemOne?.timeoutMs).toBe(4000);
     expect(def.systemOne?.thresholds).toEqual({
       allowMinProb: 0.92,

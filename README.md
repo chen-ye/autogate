@@ -181,7 +181,7 @@ AutoGate reads configuration from `~/.config/autogate/config.json`, or from `$XD
     "enabled": true,
     "executionMode": "race",
     "endpoint": "http://127.0.0.1:4006/v1/systemone",
-    "model": "gemini-decision-1",
+    "model": "gemini-decision-2",
     "timeoutMs": 4000,
     "thresholds": {
       "allowMinProb": 0.92,
@@ -229,7 +229,7 @@ AutoGate reads configuration from `~/.config/autogate/config.json`, or from `$XD
 | `systemOne.enabled`                     | `boolean`               | `false`                                | Enable the System 1 decision router and System 2 cascade evaluator.                                                                                                     |
 | `systemOne.executionMode`               | `"race" \| "cascade"`   | `"race"`                               | `"race"` runs System 1 and System 2 in parallel; `"cascade"` runs System 1 first.                                                                                       |
 | `systemOne.endpoint`                    | `string`                | `"http://127.0.0.1:4006/v1/systemone"` | HTTP endpoint for System 1 inference, or `AUTOGATE_SYSTEM_ONE_ENDPOINT`.                                                                                                |
-| `systemOne.model`                       | `string`                | `"gemini-decision-1"`                  | System 1 model ID, or `AUTOGATE_SYSTEM_ONE_MODEL`.                                                                                                                      |
+| `systemOne.model`                       | `string`                | `"gemini-decision-2"`                  | System 1 model ID, or `AUTOGATE_SYSTEM_ONE_MODEL`.                                                                                                                      |
 | `systemOne.apiKey`                      | `string`                | `undefined`                            | Optional bearer token for System 1 requests, or `AUTOGATE_SYSTEM_ONE_API_KEY`.                                                                                          |
 | `systemOne.timeoutMs`                   | `number`                | `4000`                                 | Timeout in milliseconds for System 1 inference, or `AUTOGATE_SYSTEM_ONE_TIMEOUT_MS`.                                                                                    |
 | `systemOne.thresholds.allowMinProb`     | `number`                | `0.92`                                 | Minimum `ALLOW` probability required for System 1 to accept without System 2.                                                                                           |
@@ -266,7 +266,7 @@ Set `"ntfyVerbosity": "verbose"` in `config.json` to include Target and Executio
 ### Core components
 
 1. **Core security engine in `@autogate/core`.** Consumes standardized `GateAction` objects with zero runtime dependencies on host SDKs. Runs target script probing via `probeTargetContext`, shell and base64 payload de-obfuscation via `deobfuscatePayload`, per-turn `ALLOW` caching, `escalate_permission` pattern matching, and the consecutive-block circuit breaker.
-2. **Two-system cascade in `SystemOneEvaluator` and `CascadeEvaluator`.** Pairs a fast System 1 decision router, such as `gemini-decision-1`, with the deep System 2 LLM classifier defined in `packages/core/agents/auto-gate-eval.md`.
+2. **Two-system cascade in `SystemOneEvaluator` and `CascadeEvaluator`.** Pairs a fast System 1 decision router, such as `gemini-decision-2`, with the deep System 2 LLM classifier defined in `packages/core/agents/auto-gate-eval.md`.
 3. **Host adapters.** Translate host permission hooks, message transcripts, and subagent session trees into `GateAction` requests across `@autogate/opencode` for OpenCode v2, `@autogate/opencode1` for OpenCode v1, `@autogate/paseo` for Paseo, and `@autogate/omp` for Oh My Pi.
 4. **Dual-channel review bridge in `NtfyAdapter`.** Shows native host permission dialogs while publishing ntfy push notifications and listening for mobile replies over SSE.
 

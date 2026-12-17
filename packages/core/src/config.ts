@@ -15,7 +15,7 @@ import os from "node:os";
 import { getDefaultClassifierModel } from "./agent";
 
 export const DEFAULT_SYSTEM_ONE_ENDPOINT = "http://127.0.0.1:4006/v1/systemone";
-export const DEFAULT_SYSTEM_ONE_MODEL = "gemini-decision-1";
+export const DEFAULT_SYSTEM_ONE_MODEL = "gemini-decision-2";
 export const DEFAULT_SYSTEM_ONE_TIMEOUT_MS = 4000;
 export const DEFAULT_SYSTEM_ONE_THRESHOLDS: SystemOneThresholds = {
   allowMinProb: 0.92,

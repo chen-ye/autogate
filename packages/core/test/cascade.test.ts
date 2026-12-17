@@ -36,7 +36,7 @@ function makeConfig(overrides?: Partial<SystemOneConfig>): SystemOneConfig {
     enabled: true,
     executionMode: "race",
     endpoint: "http://127.0.0.1:4006/v1/systemone",
-    model: "gemini-decision-1",
+    model: "gemini-decision-2",
     timeoutMs: 4000,
     thresholds: DEFAULT_SYSTEM_ONE_THRESHOLDS,
     ...overrides,

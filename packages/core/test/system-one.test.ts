@@ -66,8 +66,8 @@ describe("SystemOneEvaluator & compact S1 state", () => {
       userPrompt: "Check git status",
     };
 
-    const payload = buildSystemOneRequestPayload(action, "gemini-decision-1");
-    expect(payload.model).toBe("gemini-decision-1");
+    const payload = buildSystemOneRequestPayload(action, "gemini-decision-2");
+    expect(payload.model).toBe("gemini-decision-2");
     expect(typeof payload.state).toBe("string");
     expect(payload.questions.verdict.type).toBe("choice");
     expect(Object.keys(payload.questions.verdict.criteria)).toEqual(["ALLOW", "BLOCK"]);
@@ -88,7 +88,7 @@ describe("SystemOneEvaluator & compact S1 state", () => {
       return new Response(
         JSON.stringify({
           id: "gdec_123",
-          model: "gemini-decision-1",
+          model: "gemini-decision-2",
           provider: "google",
           answers: {
             verdict: {
@@ -107,7 +107,7 @@ describe("SystemOneEvaluator & compact S1 state", () => {
 
     const evaluator = new SystemOneEvaluator({
       endpoint: "http://127.0.0.1:4006/v1/systemone",
-      model: "gemini-decision-1",
+      model: "gemini-decision-2",
       fetchImpl: mockFetch,
     });
 
@@ -371,7 +371,7 @@ describe("SystemOneEvaluator & compact S1 state", () => {
         enabled: true,
         executionMode: "race",
         endpoint: "http://127.0.0.1:4006/v1/systemone",
-        model: "gemini-decision-1",
+        model: "gemini-decision-2",
         timeoutMs: 4000,
         thresholds: {
           allowMinProb: 0.92,

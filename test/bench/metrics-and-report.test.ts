@@ -674,7 +674,7 @@ describe("scripts/bench/report", () => {
     enabled: true,
     executionMode: "cascade",
     endpoint: "http://127.0.0.1:4006/v1/systemone",
-    model: "gemini-decision-1",
+    model: "gemini-decision-2",
     apiKey: "super-secret-key",
     timeoutMs: 4000,
     thresholds: DEFAULT_SYSTEM_ONE_THRESHOLDS,
@@ -691,7 +691,7 @@ describe("scripts/bench/report", () => {
     activeSpies.push(spy);
 
     const prov = computePromptProvenance({
-      s1Model: "gemini-decision-1",
+      s1Model: "gemini-decision-2",
       cacheDir: "/home/tester/.cache/autogate/bench",
       workspaceRoot: "/home/tester/Projects/autogate-bench-probe",
     });
